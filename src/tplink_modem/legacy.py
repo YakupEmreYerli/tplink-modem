@@ -132,6 +132,17 @@ class LegacyCgiClient(TPLinkMR200Client):
                         "signal_dbm": sta.get("signal_dbm"), "rate_mbps": sta.get("rate_mbps"),
                         "address_source": h.get("addressSource", ""),
                         "lease_seconds_left": int(h["leaseTimeRemaining"]) if h.get("leaseTimeRemaining", "").isdigit() else None})
+        # As an access point (DHCP handed to another router) the host table stays empty; Wi-Fi clients are still
+        # in the association list, so report them from there.
+        seen = {d["mac"] for d in out}
+        for mac, sta in stas.items():
+            if mac and mac not in seen:
+                net = nets.get(sta["network_index"])
+                out.append({"hostname": "", "ip": "", "mac": mac, "active": True,
+                            "connection": f"wifi {net['band']}" if net else "wifi",
+                            "ssid": net["ssid"] if net else None,
+                            "signal_dbm": sta.get("signal_dbm"), "rate_mbps": sta.get("rate_mbps"),
+                            "address_source": "", "lease_seconds_left": None})
         return out
 
     def logs(self) -> list[dict]:
